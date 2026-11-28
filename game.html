@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>게임 | 나의 작은 세상</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+    <nav><a class="brand" href="index.html">🍁 나의 작은 세상</a>
+        <div class="links"><a href="index.html">홈</a><a href="game.html" class=active aria-current=page>게임</a><a
+                href="about.html">나의 소개</a><a href="location.html">오시는 길</a></div>
+    </nav>
+</header>
+<main>
+    <section class="panel"><span class="tag">PLAY TIME</span>
+        <h1>낙엽 잡기 게임</h1>
+        <p>20초 동안 나타나는 낙엽을 클릭해 점수를 모아 보세요!</p>
+        <div class="stats"><span>점수: <b id="score">0</b></span><span>남은 시간: <b id="time">20</b>초</span></div>
+        <div class="board" id="board"></div>
+        <button id="start">게임 시작</button>
+        <p id="message" aria-live="polite">시작 버튼을 눌러 주세요.</p></section>
+</main>
+<footer>© 나의 작은 세상 · My Autumn Story</footer>
+<script>const board = document.getElementById('board'), start = document.getElementById('start'),
+    score = document.getElementById('score'), time = document.getElementById('time'),
+    msg = document.getElementById('message');
+let points = 0, left = 20, target = -1, running = false, timer, move;
+const cells = Array.from({length: 9}, (_, i) => {
+    let b = document.createElement('button');
+    b.className = 'cell';
+    b.setAttribute('aria-label', `${i + 1}번 칸`);
+    b.onclick = () => {
+        if (running && i === target) {
+            score.textContent = ++points;
+            place()
+        }
+    };
+    board.append(b);
+    return b
+});
+
+function place() {
+    let n;
+    do {
+        n = Math.floor(Math.random() * 9)
+    } while (n === target);
+    target = n;
+    cells.forEach((b, i) => {
+        b.textContent = i === target ? '🍁' : '';
+        b.classList.toggle('target', i === target)
+    })
+}
+
+start.onclick = () => {
+    if (running) return;
+    running = true;
+    start.disabled = true;
+    score.textContent = points = 0;
+    time.textContent = left = 20;
+    msg.textContent = '낙엽을 잡으세요!';
+    place();
+    move = setInterval(place, 800);
+    timer = setInterval(() => {
+        time.textContent = --left;
+        if (left === 0) {
+            clearInterval(timer);
+            clearInterval(move);
+            running = false;
+            target = -1;
+            cells.forEach(b => {
+                b.textContent = '';
+                b.classList.remove('target')
+            });
+            start.disabled = false;
+            start.textContent = '다시 시작';
+            msg.textContent = `게임 종료! 최종 점수: ${points}점`
+        }
+    }, 1000)
+}</script>
+</body>
+</html>
