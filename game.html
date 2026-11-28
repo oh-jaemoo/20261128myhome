@@ -2,82 +2,482 @@
 <html lang="ko">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>게임 | 나의 작은 세상</title>
-    <link rel="stylesheet" href="style.css">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>테트리스</title>
+    <style>
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: #0d1424;
+            color: #e8efff;
+            font-family: system-ui, sans-serif;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh
+        }
+
+        main {
+            width: min(100%, 620px);
+            padding: 18px
+        }
+
+        h1 {
+            margin: 0 0 5px;
+            letter-spacing: 5px;
+            font-size: 30px;
+            color: #75e6ff
+        }
+
+        p {
+            margin: 5px 0 14px;
+            color: #a7b8d0;
+            font-size: 13px
+        }
+
+        .layout {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            justify-content: center
+        }
+
+        .board {
+            position: relative;
+            width: min(60vw, 300px);
+            flex-shrink: 0
+        }
+
+        canvas {
+            display: block;
+            background: #080e1b;
+            border: 1px solid #354562;
+            border-radius: 8px;
+            width: 100%;
+            height: auto
+        }
+
+        .side {
+            flex: 1;
+            max-width: 180px;
+            min-width: 100px
+        }
+
+        .panel {
+            background: #172238;
+            border: 1px solid #2b3a54;
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 9px
+        }
+
+        .label {
+            font-size: 12px;
+            color: #a7b8d0
+        }
+
+        .number {
+            font-size: 23px;
+            font-weight: 800;
+            margin: 2px 0 7px
+        }
+
+        #next {
+            width: 100%;
+            max-width: 115px;
+            border: 0
+        }
+
+        button {
+            border: 1px solid #405777;
+            border-radius: 9px;
+            background: #223653;
+            color: #fff;
+            font: inherit;
+            font-weight: 700;
+            padding: 11px 6px;
+            cursor: pointer;
+            touch-action: manipulation
+        }
+
+        button:active {
+            background: #416a95
+        }
+
+        button.primary {
+            background: #167c99;
+            border-color: #43c6df
+        }
+
+        .side button {
+            width: 100%;
+            margin-bottom: 7px;
+            font-size: 13px
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns:repeat(4, 1fr);
+            gap: 8px;
+            margin: 12px auto;
+            max-width: 480px
+        }
+
+        .controls button {
+            font-size: 20px;
+            min-height: 48px
+        }
+
+        .controls .wide {
+            grid-column: span 2;
+            font-size: 15px
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: #080e1bd9;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            border-radius: 8px;
+            padding: 12px
+        }
+
+        .overlay strong {
+            font-size: 24px
+        }
+
+        .overlay button {
+            margin-top: 15px;
+            padding: 12px 24px
+        }
+
+        .hidden {
+            display: none
+        }
+
+        footer {
+            text-align: center;
+            color: #a7b8d0;
+            font-size: 12px;
+            line-height: 1.8
+        }
+
+        @media (max-width: 380px) {
+            main {
+                padding: 10px
+            }
+
+            .layout {
+                gap: 7px
+            }
+
+            .panel {
+                padding: 7px
+            }
+
+            .number {
+                font-size: 19px
+            }
+        }
+    </style>
 </head>
 <body>
-<header>
-    <nav><a class="brand" href="index.html">🍁 나의 작은 세상</a>
-        <div class="links"><a href="index.html">홈</a><a href="game.html" class=active aria-current=page>게임</a><a
-                href="about.html">나의 소개</a><a href="location.html">오시는 길</a></div>
-    </nav>
-</header>
-<main>
-    <section class="panel"><span class="tag">PLAY TIME</span>
-        <h1>낙엽 잡기 게임</h1>
-        <p>20초 동안 나타나는 낙엽을 클릭해 점수를 모아 보세요!</p>
-        <div class="stats"><span>점수: <b id="score">0</b></span><span>남은 시간: <b id="time">20</b>초</span></div>
-        <div class="board" id="board"></div>
-        <button id="start">게임 시작</button>
-        <p id="message" aria-live="polite">시작 버튼을 눌러 주세요.</p></section>
+<main><h1>TETRIS</h1>
+    <p>블록을 쌓고 가로줄을 완성하세요!</p>
+    <div class="layout">
+        <div class="board">
+            <canvas id="board" width="300" height="600" aria-label="게임판"></canvas>
+            <div id="overlay" class="overlay"><strong id="message">게임 시작</strong>
+                <p id="detail">블록을 움직여 줄을 완성하세요.</p>
+                <button class="primary" id="overlayButton">시작하기</button>
+            </div>
+        </div>
+        <aside class="side">
+            <div class="panel">
+                <div class="label">점수</div>
+                <div class="number" id="score">0</div>
+                <div class="label">최고 점수</div>
+                <div class="number" id="best">0</div>
+                <div class="label">레벨 / 지운 줄</div>
+                <div class="number"><span id="level">1</span> / <span id="lines">0</span></div>
+            </div>
+            <div class="panel">
+                <div class="label">다음 블록</div>
+                <canvas id="next" width="120" height="100"></canvas>
+            </div>
+            <button id="pause">일시 정지</button>
+            <button id="restart">다시 시작</button>
+        </aside>
+    </div>
+    <div class="controls">
+        <button data-act="left" aria-label="왼쪽">←</button>
+        <button data-act="rotate" aria-label="회전">↻</button>
+        <button data-act="right" aria-label="오른쪽">→</button>
+        <button data-act="down" aria-label="아래">↓</button>
+        <button class="wide primary" data-act="drop">즉시 떨어뜨리기</button>
+        <button class="wide" data-act="pause">일시 정지 / 계속</button>
+    </div>
+    <footer>← → 이동 · ↑ 회전 · ↓ 내리기<br>Space 즉시 떨어뜨리기 · P 일시 정지 · R 다시 시작</footer>
 </main>
-<footer>© 나의 작은 세상 · My Autumn Story</footer>
-<script>const board = document.getElementById('board'), start = document.getElementById('start'),
-    score = document.getElementById('score'), time = document.getElementById('time'),
-    msg = document.getElementById('message');
-let points = 0, left = 20, target = -1, running = false, timer, move;
-const cells = Array.from({length: 9}, (_, i) => {
-    let b = document.createElement('button');
-    b.className = 'cell';
-    b.setAttribute('aria-label', `${i + 1}번 칸`);
-    b.onclick = () => {
-        if (running && i === target) {
-            score.textContent = ++points;
-            place()
-        }
-    };
-    board.append(b);
-    return b
-});
+<script>
+    'use strict';
+    const $ = id => document.getElementById(id), ctx = $('board').getContext('2d'), nc = $('next').getContext('2d');
+    const colors = ['', '#36d7eb', '#f5ce45', '#ad72ee', '#54d891', '#f16b80', '#5389fa', '#ffa34f'];
+    const shapes = [[[1, 1, 1, 1]], [[2, 2], [2, 2]], [[0, 3, 0], [3, 3, 3]], [[0, 4, 4], [4, 4, 0]], [[5, 5, 0], [0, 5, 5]], [[6, 0, 0], [6, 6, 6]], [[0, 0, 7], [7, 7, 7]]];
+    let board, piece, next, bag = [], score = 0, lines = 0, level = 1, best = 0, state = 'idle', last = 0, elapsed = 0;
+    try {
+        best = Number(localStorage.getItem('tetrisBest')) || 0
+    } catch (e) {
+    }
 
-function place() {
-    let n;
-    do {
-        n = Math.floor(Math.random() * 9)
-    } while (n === target);
-    target = n;
-    cells.forEach((b, i) => {
-        b.textContent = i === target ? '🍁' : '';
-        b.classList.toggle('target', i === target)
-    })
-}
-
-start.onclick = () => {
-    if (running) return;
-    running = true;
-    start.disabled = true;
-    score.textContent = points = 0;
-    time.textContent = left = 20;
-    msg.textContent = '낙엽을 잡으세요!';
-    place();
-    move = setInterval(place, 800);
-    timer = setInterval(() => {
-        time.textContent = --left;
-        if (left === 0) {
-            clearInterval(timer);
-            clearInterval(move);
-            running = false;
-            target = -1;
-            cells.forEach(b => {
-                b.textContent = '';
-                b.classList.remove('target')
-            });
-            start.disabled = false;
-            start.textContent = '다시 시작';
-            msg.textContent = `게임 종료! 최종 점수: ${points}점`
+    function take() {
+        if (!bag.length) {
+            bag = shapes.map(s => s);
+            for (let i = bag.length - 1; i > 0; i--) {
+                let j = Math.floor(Math.random() * (i + 1));
+                [bag[i], bag[j]] = [bag[j], bag[i]]
+            }
         }
-    }, 1000)
-}</script>
+        return bag.pop().map(r => r.slice())
+    }
+
+    function stats() {
+        if (score > best) {
+            best = score;
+            try {
+                localStorage.setItem('tetrisBest', best)
+            } catch (e) {
+            }
+        }
+        $('score').textContent = score;
+        $('best').textContent = best;
+        $('level').textContent = level;
+        $('lines').textContent = lines
+    }
+
+    function collide(m, x, y) {
+        return m.some((r, j) => r.some((v, i) => v && (x + i < 0 || x + i >= 10 || y + j >= 20 || (y + j >= 0 && board[y + j][x + i]))))
+    }
+
+    function spawn() {
+        let m = next || take();
+        next = take();
+        piece = {m, x: Math.floor((10 - m[0].length) / 2), y: 0};
+        if (collide(m, piece.x, piece.y)) {
+            state = 'over';
+            show('게임 오버', '최종 점수: ' + score, '다시 시작')
+        }
+    }
+
+    function start() {
+        board = Array.from({length: 20}, () => Array(10).fill(0));
+        bag = [];
+        next = null;
+        score = lines = 0;
+        level = 1;
+        elapsed = 0;
+        state = 'play';
+        spawn();
+        stats();
+        hide();
+        draw()
+    }
+
+    function show(t, d, b) {
+        $('message').textContent = t;
+        $('detail').textContent = d;
+        $('overlayButton').textContent = b;
+        $('overlay').classList.remove('hidden');
+        $('pause').textContent = state === 'paused' ? '계속하기' : '일시 정지'
+    }
+
+    function hide() {
+        $('overlay').classList.add('hidden');
+        $('pause').textContent = '일시 정지'
+    }
+
+    function pause() {
+        if (state === 'play') {
+            state = 'paused';
+            show('일시 정지', '준비되면 계속하세요.', '계속하기')
+        } else if (state === 'paused') {
+            state = 'play';
+            elapsed = 0;
+            hide()
+        }
+    }
+
+    function move(dx) {
+        if (!collide(piece.m, piece.x + dx, piece.y)) piece.x += dx
+    }
+
+    function rotate() {
+        let m = piece.m[0].map((_, i) => piece.m.map(r => r[i]).reverse());
+        for (let [dx, dy] of [[0, 0], [-1, 0], [1, 0], [-2, 0], [2, 0], [0, -1], [0, -2]]) if (!collide(m, piece.x + dx, piece.y + dy)) {
+            piece.m = m;
+            piece.x += dx;
+            piece.y += dy;
+            return
+        }
+    }
+
+    function lock() {
+        for (let j = 0; j < piece.m.length; j++) for (let i = 0; i < piece.m[j].length; i++) if (piece.m[j][i]) {
+            if (piece.y + j < 0) {
+                state = 'over';
+                show('게임 오버', '최종 점수: ' + score, '다시 시작');
+                return
+            }
+            board[piece.y + j][piece.x + i] = piece.m[j][i]
+        }
+        let n = 0;
+        for (let y = 19; y >= 0; y--) if (board[y].every(Boolean)) {
+            board.splice(y, 1);
+            board.unshift(Array(10).fill(0));
+            n++;
+            y++
+        }
+        score += ([0, 100, 300, 500, 800][n] || 0) * level;
+        lines += n;
+        level = 1 + Math.floor(lines / 10);
+        stats();
+        spawn();
+        elapsed = 0
+    }
+
+    function down(manual = false) {
+        if (!collide(piece.m, piece.x, piece.y + 1)) {
+            piece.y++;
+            if (manual) {
+                score++;
+                stats()
+            }
+        } else lock();
+        elapsed = 0
+    }
+
+    function drop() {
+        let n = 0;
+        while (!collide(piece.m, piece.x, piece.y + 1)) {
+            piece.y++;
+            n++
+        }
+        score += n * 2;
+        stats();
+        lock()
+    }
+
+    function tile(c, x, y, v, s, ghost = false) {
+        c.fillStyle = colors[v];
+        c.globalAlpha = ghost ? .18 : 1;
+        c.fillRect(x * s + 1, y * s + 1, s - 2, s - 2);
+        c.globalAlpha = 1;
+        if (!ghost) {
+            c.fillStyle = '#ffffff36';
+            c.fillRect(x * s + 3, y * s + 3, s - 6, 3);
+            c.fillStyle = '#00000030';
+            c.fillRect(x * s + 3, y * s + s - 5, s - 6, 2)
+        }
+    }
+
+    function matrix(c, m, x, y, s, g = false) {
+        m.forEach((r, j) => r.forEach((v, i) => {
+            if (v) tile(c, x + i, y + j, v, s, g)
+        }))
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, 300, 600);
+        ctx.strokeStyle = '#192337';
+        ctx.lineWidth = .6;
+        for (let x = 0; x <= 10; x++) {
+            ctx.beginPath();
+            ctx.moveTo(x * 30, 0);
+            ctx.lineTo(x * 30, 600);
+            ctx.stroke()
+        }
+        for (let y = 0; y <= 20; y++) {
+            ctx.beginPath();
+            ctx.moveTo(0, y * 30);
+            ctx.lineTo(300, y * 30);
+            ctx.stroke()
+        }
+        matrix(ctx, board, 0, 0, 30);
+        if (piece && state !== 'over') {
+            let y = piece.y;
+            while (!collide(piece.m, piece.x, y + 1)) y++;
+            matrix(ctx, piece.m, piece.x, y, 30, true);
+            matrix(ctx, piece.m, piece.x, piece.y, 30)
+        }
+        nc.clearRect(0, 0, 120, 100);
+        if (next) matrix(nc, next, (120 / 24 - next[0].length) / 2, (100 / 24 - next.length) / 2, 24)
+    }
+
+    function act(a) {
+        if (a === 'pause') {
+            pause();
+            return
+        }
+        if (a === 'restart') {
+            start();
+            return
+        }
+        if (state !== 'play') return;
+        if (a === 'left') move(-1);
+        if (a === 'right') move(1);
+        if (a === 'rotate') rotate();
+        if (a === 'down') down(true);
+        if (a === 'drop') drop();
+        draw()
+    }
+
+    document.addEventListener('keydown', e => {
+        let a = {
+            ArrowLeft: 'left',
+            ArrowRight: 'right',
+            ArrowUp: 'rotate',
+            ArrowDown: 'down',
+            ' ': 'drop',
+            p: 'pause',
+            P: 'pause',
+            r: 'restart',
+            R: 'restart'
+        }[e.key];
+        if (a) {
+            e.preventDefault();
+            if (e.repeat && ['drop', 'pause', 'restart', 'rotate'].includes(a)) return;
+            act(a)
+        }
+    });
+    document.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => act(b.dataset.act)));
+    $('pause').onclick = pause;
+    $('restart').onclick = start;
+    $('overlayButton').onclick = () => state === 'paused' ? pause() : start();
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden && state === 'play') pause()
+    });
+
+    function frame(t) {
+        let dt = Math.min(t - last, 100);
+        last = t;
+        if (state === 'play') {
+            elapsed += dt;
+            if (elapsed >= Math.max(90, 800 * Math.pow(.82, level - 1))) down();
+            draw()
+        }
+        requestAnimationFrame(frame)
+    }
+
+    board = Array.from({length: 20}, () => Array(10).fill(0));
+    stats();
+    draw();
+    requestAnimationFrame(frame);
+</script>
 </body>
 </html>
